@@ -1,7 +1,7 @@
 ![Sentinel Scanner — Local static file analysis](docs/images/cover.webp)
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/sentinel-scanner-portfolio/releases/download/v1.0.0/Sentinel-Preview.html"><strong>Download interactive demo</strong></a>
+  <a href="https://github.com/jonathan0626/SentinelScanner/releases/download/v1.0.0/Sentinel-Preview.html"><strong>Download interactive demo</strong></a>
   &nbsp; · &nbsp;
   <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp;
@@ -33,7 +33,7 @@ python -m sentinel serve
 
 Open [127.0.0.1:8765](http://127.0.0.1:8765/). Choose files or a folder, then select a row to inspect its SHA-256 digest and the rules it triggered. Stop the server with `Ctrl+C`.
 
-Prefer a single file? Download [sentinel.pyz](https://github.com/jonathan0626/sentinel-scanner-portfolio/releases/download/v1.0.0/sentinel.pyz) and run `python sentinel.pyz serve`. Both versions use the Python standard library.
+Prefer a single file? Download [sentinel.pyz](https://github.com/jonathan0626/SentinelScanner/releases/download/v1.0.0/sentinel.pyz) and run `python sentinel.pyz serve`. Both versions use the Python standard library.
 
 ## Read a scan
 

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Sentinel · File scanner</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/ttf" href="/geist.ttf" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/responsive.css">
+  <script src="/theme.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="frame topbar">
+      <a class="wordmark" href="#scanner"><img src="/mark.svg" alt="" width="30" height="33">Sentinel</a>
+      <nav aria-label="Workspace">
+        <a href="#scanner" data-view="scanner"><i data-i="ScanLine"></i>Scanner</a>
+        <a href="#rules" data-view="rules"><i data-i="BookOpen"></i>Rule library</a>
+        <a href="#history" data-view="history"><i data-i="History"></i>History</a>
+      </nav>
+      <div class="utility">
+        <button class="local" data-action="privacy" aria-label="Local only. How files are processed"><span class="beacon"></span>Local only</button>
+        <span class="divider"></span>
+        <button class="square" id="theme" data-action="theme" aria-label="Switch color theme"></button>
+        <button class="square" data-action="help" title="Scanner guide" aria-label="Scanner guide"><i data-i="CircleHelp"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="frame" id="main" tabindex="-1">
+    <section id="scanner" aria-labelledby="scanner-title">
+      <div class="hero" id="drop-zone">
+        <div class="visual" aria-hidden="true">
+          <img class="traces" src="/field.svg" alt="">
+          <div class="halo"></div>
+          <img class="stack" src="/stack.webp" alt="">
+        </div>
+        <div class="hero-content">
+          <h1 id="scanner-title">Scan files locally</h1>
+          <p><span class="drag-copy">Drop files here to check fingerprints, byte patterns and file properties.</span><span class="touch-copy">Check fingerprints, patterns and file types.</span></p>
+          <div class="actions">
+            <button class="primary" data-action="files"><i data-i="FileUp"></i>Select files</button>
+            <button class="glass" data-action="folder"><i data-i="FolderOpen"></i>Select folder</button>
+            <button class="link-on-dark" data-action="demo" title="Run sample scan" aria-label="Run sample scan"><i data-i="RotateCcw"></i>Run sample</button>
+          </div>
+        </div>
+        <div class="drop-hint" hidden><i data-i="FileUp"></i>Drop files to start a local scan</div>
+      </div>
+      <input id="file-input" type="file" multiple hidden>
+      <input id="folder-input" type="file" webkitdirectory multiple hidden>
+      <div id="job" aria-live="polite"></div>
+      <div id="workspace" hidden>
+        <div class="section-title">
+          <div class="title-line"><h2 id="results-title">Scan results</h2><span id="source"></span></div>
+          <div class="export-wrap">
+            <button id="export-button" class="secondary" data-action="export-menu" aria-expanded="false" aria-controls="export-options"><i data-i="Download"></i>Export<span class="long"> report</span><i data-i="ChevronDown"></i></button>
+            <div id="export-options" class="dropdown" hidden>
+              <button data-export="html"><i data-i="FileText"></i>HTML report</button>
+              <button data-export="json"><i data-i="Braces"></i>JSON data</button>
+              <button data-export="text"><i data-i="AlignLeft"></i>Plain text</button>
+            </div>
+          </div>
+        </div>
+        <div class="workspace-grid">
+          <section class="card listing" aria-label="File results">
+            <div class="tools">
+              <label class="search"><i data-i="Search"></i><input type="search" id="query" placeholder="Search files or rules" autocomplete="off" aria-label="Search files or rules"></label>
+              <label class="select"><i data-i="ListFilter"></i>
+                <select id="filter" aria-label="Filter status">
+                  <option value="all">All statuses</option><option value="match">Matched</option>
+                  <option value="review">Review</option><option value="clear">Clear</option><option value="skipped">Skipped</option>
+                </select><i data-i="ChevronDown"></i>
+              </label>
+            </div>
+            <div id="results"></div>
+          </section>
+          <aside id="summary" aria-label="Scan summary"></aside>
+        </div>
+      </div>
+    </section>
+    <section id="rules" hidden aria-labelledby="rules-title">
+      <div class="section-title"><div><h1 id="rules-title">Rule library</h1>
+        <p>Explore the five sample signatures and five file properties checked in every scan.</p></div></div>
+      <div class="card">
+        <div class="tools">
+          <label class="search"><i data-i="Search"></i><input type="search" id="rule-query" placeholder="Search rules" autocomplete="off" aria-label="Search rules"></label>
+          <label class="select"><i data-i="ListFilter"></i><select id="method" aria-label="Filter method">
+            <option value="all">All methods</option><option value="hash">SHA-256</option><option value="bytes">Byte pattern</option>
+            <option value="text">Text marker</option><option value="heuristic">Heuristic</option>
+          </select><i data-i="ChevronDown"></i></label>
+        </div>
+        <div id="catalog"></div>
+      </div>
+    </section>
+    <section id="history" hidden aria-labelledby="history-title">
+      <div class="section-title"><div><h1 id="history-title">Scan history</h1><p>Up to 10 reports in this tab. Refresh or close it to discard them.</p></div>
+        <button class="secondary" data-action="clear-history"><i data-i="Trash2"></i>Clear history</button>
+      </div>
+      <div id="sessions" class="card"></div>
+    </section>
+    <noscript>Enable JavaScript for the local dashboard, or use the Sentinel command line.</noscript>
+  </main>
+  <footer class="frame bottom"><span><i data-i="ShieldCheck"></i>Static analysis only. A clear result does not guarantee safety.</span>
+    <button data-action="help">How to read results <i data-i="ArrowUpRight"></i></button></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <h2 id="dialog-title"></h2>
+      <button class="square" data-action="close" aria-label="Close dialog"><i data-i="X"></i></button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

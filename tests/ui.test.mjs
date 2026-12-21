@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {bytes, methods, newFilters, pageSize, selectResults, selectRules} from "../sentinel/web/model.js";
+import {getRules, scan} from "../sentinel/web/api.js";
+import {bytes, methods, newFilters, pageSize, ScanHistory, selectResults, selectRules} from "../sentinel/web/model.js";
 import {catalog, details, sessions, summary, table} from "../sentinel/web/views.js";
 
 const marker = {
@@ -157,4 +158,113 @@ test("session controls use report IDs without exposing file names or digests", (
     assert.ok(!html.includes(file.name));
     if (file.sha256) assert.ok(!html.includes(file.sha256));
   }
+});
+
+test("clearing history cancels the active scan and discards late results", () => {
+  const history = new ScanHistory();
+  assert.equal(history.busy, false);
+  assert.equal(history.finish(history.begin(), report), true);
+  const signal = history.begin();
+  assert.equal(history.busy, true);
+  assert.equal(history.begin(), null);
+  history.clear();
+  assert.equal(signal.aborted, true);
+  assert.equal(history.busy, false);
+  assert.equal(history.finish(signal, report), false);
+  assert.deepEqual(history.reports, []);
+});
+
+test("a stale success or failure cannot finish a newer scan", () => {
+  const history = new ScanHistory();
+  const old = history.begin();
+  history.clear();
+  const current = history.begin();
+  assert.equal(history.finish(old, report), false);
+  assert.equal(history.finish(old), false);
+  assert.equal(history.busy, true);
+  assert.equal(current.aborted, false);
+  const fresh = {...report, id: "new"};
+  assert.equal(history.finish(current, fresh), true);
+  assert.equal(history.busy, false);
+  assert.equal(history.finish(current, fresh), false);
+  assert.equal(history.finish(old, report), false);
+  assert.deepEqual(history.reports, [fresh]);
+});
+
+test("history retains only the ten newest successful scans in reverse order", () => {
+  const history = new ScanHistory();
+  for (let id = 1; id <= 12; id++) history.finish(history.begin(), {id});
+  history.finish(history.begin());
+  assert.deepEqual(history.reports.map(entry => entry.id), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+});
+
+// Control exactly when the read ends, without opening a file or contacting a server.
+function mockReads(t) {
+  const readers = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, "FileReader");
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "FileReader", original);
+    else delete globalThis.FileReader;
+  });
+  globalThis.FileReader = class {
+    aborted = false;
+    readAsDataURL() { readers.push(this); }
+    abort() {
+      this.aborted = true;
+      this.onabort();
+      this.onloadend();
+    }
+    complete() {
+      this.result = "data:text/plain;base64,YQ==";
+      this.onload();
+      this.onloadend();
+    }
+  };
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async path => {
+    requests.push(path);
+    return {ok: false, json: async () => ({error: "Rule catalog unavailable"})};
+  });
+  return {readers, requests};
+}
+
+test("clear aborts the current file read before the next file or upload", async t => {
+  const {readers, requests} = mockReads(t);
+  const history = new ScanHistory();
+  const signal = history.begin();
+  const pending = scan(report.results.slice(0, 2), () => {}, signal);
+  assert.equal(readers.length, 1);
+  history.clear();
+  assert.equal(readers[0].aborted, true);
+  await assert.rejects(pending, {name: "AbortError"});
+  await assert.rejects(scan(report.results, () => {}, signal), {name: "AbortError"});
+  assert.equal(readers.length, 1);
+  assert.deepEqual(requests, []);
+});
+
+test("clear after the last read still prevents uploading the encoded files", async t => {
+  const {readers, requests} = mockReads(t);
+  const history = new ScanHistory();
+  const pending = scan([report.results[0]], () => {}, history.begin());
+  readers[0].complete();
+  history.clear();
+  await assert.rejects(pending, {name: "AbortError"});
+  assert.equal(readers[0].aborted, false);
+  assert.deepEqual(requests, []);
+});
+
+test("a failed rules request stops its sibling reader and preserves previous results", async t => {
+  const {readers, requests} = mockReads(t);
+  const history = new ScanHistory();
+  history.finish(history.begin(), report);
+  const signal = history.begin();
+  const reading = scan(report.results, () => {}, signal);
+  await assert.rejects(Promise.all([getRules(signal), reading]), /Rule catalog unavailable/);
+  assert.equal(history.finish(signal), true);
+  assert.equal(readers[0].aborted, true);
+  await assert.rejects(reading, {name: "AbortError"});
+  assert.deepEqual(requests, ["/api/rules"]);
+  assert.deepEqual(history.reports, [report]);
+  assert.equal(history.busy, false);
+  assert.equal(history.begin().aborted, false);
 });

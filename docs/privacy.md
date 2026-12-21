@@ -18,7 +18,7 @@ The dashboard is designed for a single local operator. Do not expose it through 
 
 - Reports retain file names, sizes, type hints, timestamps, findings and digests. Names can identify people or projects. Matching digests can link a file across reports.
 - File contents and folder paths are excluded. Two files from different directories can share a displayed name. Compare digests and row numbers.
-- Clear the tab history or reload after use. Downloads, terminal logs and clipboard contents remain under your control.
+- Clearing history removes the current report and discards pending results, even if a response arrives later. The browser stops reading selected files. The local service can finish processing bytes it has already received. Downloads, terminal logs and clipboard contents remain under your control.
 - Use `python -m sentinel demo` for public examples. It generates its own inert data in memory.
 
 ## Limits of the checks

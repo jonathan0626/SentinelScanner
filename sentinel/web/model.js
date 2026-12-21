@@ -4,6 +4,42 @@ export const methods = {hash: "SHA-256", bytes: "Byte pattern", text: "Text mark
 export const pageSize = 8;
 export const historyLimit = 10;
 
+// Only the current scan may publish a result. A response can finish parsing
+// after a clear even when the underlying request has already been aborted.
+export class ScanHistory {
+  #pending = null;
+  reports = [];
+
+  get busy() { return this.#pending !== null; }
+
+  begin() {
+    if (this.busy) return null;
+    this.#pending = new AbortController();
+    return this.#pending.signal;
+  }
+
+  finish(signal, report) {
+    if (!this.#pending || this.#pending.signal !== signal) return false;
+    const pending = this.#pending;
+    this.#pending = null;
+    if (report) {
+      this.reports.unshift(report);
+      this.reports.length = Math.min(historyLimit, this.reports.length);
+    } else {
+      // Stop any sibling read still running after Promise.all rejected.
+      // The caller handles the original error.
+      pending.abort();
+    }
+    return true;
+  }
+
+  clear() {
+    this.#pending?.abort();
+    this.#pending = null;
+    this.reports = [];
+  }
+}
+
 export const fileCount = n => n + (n === 1 ? " file" : " files");
 
 export function bytes(size) {

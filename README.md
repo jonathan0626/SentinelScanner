@@ -12,7 +12,10 @@
 
 Why would a file named `board-export.jpg` need review? Its first bytes identify a PNG. Sentinel shows the evidence behind each finding in a local dashboard, a Python CLI and portable reports.
 
-![The Sentinel dashboard in light mode on desktop and dark mode on mobile](docs/images/dashboard.webp)
+<picture>
+  <source media="(max-width: 767px)" srcset="./docs/images/dashboard-mobile.webp">
+  <img src="./docs/images/dashboard.webp" width="100%" alt="Sentinel Scanner shows three files for review, including board-export.jpg, whose PNG header conflicts with its .jpg extension.">
+</picture>
 
 <p align="center">
   <a href="docs/images/desktop.webp">Desktop</a> ·

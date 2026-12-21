@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="54" viewBox="0 0 232 54" role="img" aria-label="Explore the Sentinel Scanner sample report">
+  <defs>
+    <linearGradient id="base" x2="1" y2="0.6">
+      <stop stop-color="#15173f"/>
+      <stop offset="1" stop-color="#2a286c"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="231" height="53" rx="13" fill="url(#base)" stroke="#9e9bff" stroke-opacity=".55"/>
+  <g transform="translate(17 11) scale(.72)" fill="none">
+  <path fill="#7565ff" d="M20 1 38 8v10.5L9 30l-5.2-3.8A28.6 28.6 0 0 1 2 16.4V8L20 1Z"/>
+  <path fill="#4c39d5" d="M2 8 23.5 16 4 24.1A27 27 0 0 1 2 16.4V8Z"/>
+  <path fill="#958cff" d="M38 8 16.3 16.8l12.2 4.4 9.5-3.8V8Z"/>
+  <path fill="#6352fa" d="M4.1 26 38 12.4v5.1c0 11.2-6.6 20.2-18 25.5-7.4-3.8-13-9.6-15.9-17Z"/>
+  <path fill="#4933c7" d="m4.1 26 16-6.5 14.6 11.3C31.4 36.1 26 40.3 20 43 12.6 39.1 7 33.6 4.1 26Z"/>
+  <path fill="#fff" d="m2.6 22.8 35.4-14v6.5L14.9 24.5l13 5.1-8.4 3.5L4.8 27a27.4 27.4 0 0 1-2.2-4.2Z"/>
+</g>
+  <path stroke="#ffffff" opacity=".23" d="M59 16v22"/>
+  <text x="129" y="33" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="16" text-anchor="middle" fill="#ffffff">Open live demo</text>
+  <path d="M199 33l12-12m-11 0h11v11" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

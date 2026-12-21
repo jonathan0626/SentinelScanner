@@ -1,7 +1,13 @@
 ![Sentinel Scanner — Local static file analysis](docs/images/cover.webp)
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/SentinelScanner/releases/download/v1.0.0/Sentinel-Preview.html"><strong>Download interactive demo</strong></a>
+  <a href="https://jonathan0626.github.io/SentinelScanner/"><img src="./docs/images/demo.svg" width="232" alt="Explore the Sentinel Scanner sample report"></a>
+  <br>
+  <sub>Explore 24 generated files. To inspect your own files, run Sentinel locally.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/jonathan0626/SentinelScanner/releases/download/v1.0.0/Sentinel-Preview.html"><strong>Download offline</strong></a>
   &nbsp; · &nbsp;
   <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp;
@@ -26,7 +32,9 @@ Why would a file named `board-export.jpg` need review? Its first bytes identify 
 
 ## Quick start
 
-**Try the sample** by opening the downloaded `Sentinel-Preview.html` in a modern browser. It works offline with a fixed report and requires no installation.
+**Try the sample** in the [live dashboard](https://jonathan0626.github.io/SentinelScanner/) or download `Sentinel-Preview.html` for offline use. Both use a fixed report with synthetic data. Filter the results, open a finding and compare its evidence with the rule library.
+
+Build the public preview with `python -m tools.preview --site`. Only `dist/site/index.html` goes to GitHub Pages.
 
 **Scan your own files** with Python 3.11 or newer. From the repository root, run
 

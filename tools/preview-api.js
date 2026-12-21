@@ -15,26 +15,8 @@ export function download(report, format) {
 }
 
 export function setupPreview(showExample) {
-  const byAction = name => document.querySelector('[data-action="' + name + '"]');
-  const replace = (name, text, action) => {
-    const button = byAction(name);
-    button.removeAttribute("data-action");
-    button.lastChild.textContent = text;
-    button.onclick = action;
-    return button;
-  };
-
-  document.querySelector('[data-view="history"]').hidden = true;
-  document.getElementById("scanner-title").textContent = "Sample explorer";
-  document.querySelector(".hero-content p").textContent =
-    "Inspect 24 synthetic files and trace each finding.";
-  const first = replace("files", "View evidence", showExample);
-  first.querySelector("i").dataset.i = "ScanSearch";
-  const rules = replace("folder", "Rule library", () => { location.hash = "rules"; });
-  rules.querySelector("i").dataset.i = "BookOpen";
-  byAction("demo").hidden = true;
-  const label = replace("privacy", "Offline demo", () => byAction("help").click());
-  label.setAttribute("aria-label", "Offline demo. Read the scanner guide");
+  document.getElementById("example").onclick = showExample;
+  document.getElementById("library").onclick = () => { location.hash = "rules"; };
 
   // A dropped file must never replace the preview or reach a reader.
   for (const name of ["dragover", "drop"]) {

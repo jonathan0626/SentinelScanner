@@ -1,13 +1,14 @@
 import * as api from "./api.js";
 import {icon} from "./icons.js";
-import {newFilters, selectRules, historyLimit, dateLabel, fileCount} from "./model.js";
+import {newFilters, selectRules, ScanHistory, dateLabel, fileCount} from "./model.js";
 import * as view from "./views.js";
 
 const $ = id => document.getElementById(id);
 const act = name => document.querySelector(`[data-action="${name}"]`);
 const nav = [...document.querySelectorAll("nav a")];
 const preview = "setupPreview" in api;
-const state = {reports: [], report: null, rules: [], filters: newFilters(), busy: false};
+const scans = new ScanHistory();
+const state = {report: null, rules: [], filters: newFilters()};
 let toastTimer;
 let selectedHash;
 
@@ -53,8 +54,8 @@ function route() {
 }
 
 function drawHistory() {
-  $("sessions").innerHTML = view.sessions(state.reports);
-  act("clear-history").disabled = !state.reports.length;
+  $("sessions").innerHTML = view.sessions(scans.reports);
+  showActivity();
 }
 
 function drawRules() {
@@ -96,37 +97,40 @@ function status(text, type = "info") {
   job.textContent = text;
 }
 
-function setBusy(on) {
-  state.busy = on;
+function showActivity() {
+  const on = scans.busy;
+  act("clear-history").disabled = !scans.reports.length && !on;
   for (const button of document.querySelectorAll(".hero button")) button.disabled = on;
   $("drop-zone").setAttribute("aria-busy", String(on));
 }
 
 async function run(files = null, initial = false) {
-  if (state.busy) return;
-  setBusy(true);
+  const signal = scans.begin();
+  if (!signal) return;
+  showActivity();
   status(files ? "Preparing files…" : "Checking sample files…", "progress");
+  let rules, report;
   try {
-    const [rules, report] = await Promise.all([
-      state.rules.length ? state.rules : api.getRules(),
-      files ? api.scan(files, message => status(message, "progress")) : api.sample(),
+    [rules, report] = await Promise.all([
+      state.rules.length ? state.rules : api.getRules(signal),
+      files ? api.scan(files, message => status(message, "progress"), signal) : api.sample(signal),
     ]);
-    state.rules = rules;
-    state.reports.unshift(report);
-    state.reports.length = Math.min(historyLimit, state.reports.length);
-    display(report);
-    drawHistory();
-    drawRules();
-    if (!initial) {
-      notify(`Scan complete · ${fileCount(report.summary.total)} inspected`);
-      if (!$("scanner").hidden && window.innerWidth < 700) {
-        $("workspace").scrollIntoView({block: "start"});
-      }
-    }
   } catch (err) {
+    if (!scans.finish(signal)) return;
+    showActivity();
     status(err.message + (state.report ? " Previous results are still shown." : ""), "error");
-  } finally {
-    setBusy(false);
+    return;
+  }
+  if (!scans.finish(signal, report)) return;
+  state.rules = rules;
+  display(report);
+  drawHistory();
+  drawRules();
+  if (!initial) {
+    notify(`Scan complete · ${fileCount(report.summary.total)} inspected`);
+    if (!$("scanner").hidden && window.innerWidth < 700) {
+      $("workspace").scrollIntoView({block: "start"});
+    }
   }
 }
 
@@ -157,8 +161,8 @@ async function exportReport(format) {
 }
 
 function forget(id) {
-  state.reports = state.reports.filter(report => report.id !== id);
-  if (state.report?.id === id) display(state.reports[0] || null);
+  scans.reports = scans.reports.filter(report => report.id !== id);
+  if (state.report?.id === id) display(scans.reports[0] || null);
   drawHistory();
   notify("Report removed");
 }
@@ -198,11 +202,11 @@ const actions = {
     }
   },
   "clear-history": () => openDialog("Clear scan history?",
-    '<p>This removes all reports from this tab, including the current scan. Downloaded reports will stay on disk.</p>' +
+    '<p>This removes all reports from this tab and discards any scan in progress. Downloaded reports stay on disk.</p>' +
     '<div class="actions"><button class="secondary" data-action="close">Cancel</button>' +
     '<button class="danger" data-action="confirm-clear">Clear history</button></div>'),
   "confirm-clear": () => {
-    state.reports = [];
+    scans.clear();
     display(null);
     drawHistory();
     $("dialog").close();
@@ -224,7 +228,7 @@ document.addEventListener("click", event => {
     return;
   }
   if (data.open) {
-    display(state.reports.find(report => report.id === data.open));
+    display(scans.reports.find(report => report.id === data.open));
     location.hash = "scanner";
     return;
   }
@@ -297,7 +301,7 @@ function bindFileInputs() {
   window.addEventListener("dragover", event => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
-    const enabled = !state.busy && zone.contains(event.target);
+    const enabled = !scans.busy && zone.contains(event.target);
     event.dataTransfer.dropEffect = enabled ? "copy" : "none";
     hint.hidden = !enabled;
   });
@@ -307,7 +311,7 @@ function bindFileInputs() {
   window.addEventListener("drop", event => {
     event.preventDefault();
     hint.hidden = true;
-    if (state.busy || !zone.contains(event.target)) return;
+    if (scans.busy || !zone.contains(event.target)) return;
     if (Array.from(event.dataTransfer.items).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
       status("Use Select folder to scan a directory.", "error");
       return;

@@ -65,16 +65,27 @@ function compare(a, b, column) {
   return 0;
 }
 
+// Normalize only the search keys. Keep original filenames and indices intact
+// for details, exports and distinct files with visually identical names.
+function searchKey(text) {
+  return text.toLowerCase().normalize("NFC");
+}
+
+function matcher(input) {
+  const query = searchKey(input.trim());
+  return value => typeof value === "string" && searchKey(value).includes(query);
+}
+
 export function selectResults(report, filters) {
-  const query = filters.query.trim().toLowerCase();
-  const matches = report.results.map((file, index) => ({file, index})).filter(({file}) => {
-    if (filters.status !== "all" && filters.status !== file.status) return false;
-    if (!query) return true;
-    return [file.name, file.sha256, file.kind, ...file.findings.flatMap(hit =>
-      [hit.rule_id, hit.title, methods[hit.method]]
-    )].some(value => value?.toLowerCase().includes(query));
+  const includes = filters.query.trim() ? matcher(filters.query) : null;
+  const matches = [];
+  report.results.forEach((file, index) => {
+    if (filters.status !== "all" && filters.status !== file.status) return;
+    if (includes && ![file.name, file.sha256, file.kind, file.reason].some(includes) &&
+        !file.findings.some(hit => [hit.rule_id, hit.title, hit.detail, methods[hit.method]].some(includes))) return;
+    matches.push({file, index});
   });
-  matches.sort((a, b) => filters.direction * compare(a.file, b.file, filters.sort));
+  if (filters.sort) matches.sort((a, b) => filters.direction * compare(a.file, b.file, filters.sort));
   const total = matches.length;
   const pages = Math.ceil(total / pageSize);
   const page = Math.min(filters.page, Math.max(0, pages - 1));
@@ -83,8 +94,7 @@ export function selectResults(report, filters) {
 }
 
 export function selectRules(rules, method, input) {
-  const query = input.trim().toLowerCase();
+  const includes = matcher(input);
   return rules.filter(rule => (method === "all" || rule.method === method) &&
-    [rule.id, rule.title, rule.description, methods[rule.method]].some(value =>
-      value.toLowerCase().includes(query)));
+    [rule.id, rule.title, rule.description, methods[rule.method]].some(includes));
 }

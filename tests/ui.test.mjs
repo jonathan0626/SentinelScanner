@@ -57,6 +57,24 @@ test("search spans file metadata and all findings, including secondary matches",
   assert.deepEqual(indices({query: "orchid", status: "review"}), []);
 });
 
+test("search covers evidence and skipped reasons without bypassing status filters", () => {
+  assert.deepEqual(indices({query: "LABEL MATCHES"}), [1]);
+  assert.deepEqual(indices({query: "label matches", status: "clear"}), []);
+  assert.deepEqual(indices({query: "unavailable", status: "skipped"}), [3]);
+  assert.deepEqual(indices({query: "unavailable", status: "review"}), []);
+});
+
+test("equivalent Unicode forms find both original records and their rules", () => {
+  const names = ["café.txt", "cafe\u0301.txt"];
+  const results = names.map(name => ({...report.results[0], name}));
+  const filters = {...newFilters(), query: "CAFÉ"};
+  const selected = selectResults({results}, filters);
+  assert.deepEqual(selected.rows.map(row => row.index), [0, 1]);
+  assert.deepEqual(selected.rows.map(row => row.file.name), names);
+  const rule = {id: "TEXT-002", title: "café", method: "text", description: "label"};
+  assert.deepEqual(selectRules([rule], "text", "CAFE\u0301"), [rule]);
+});
+
 test("the second page links duplicate names to their original files after filtering and sorting", () => {
   const results = [report.results[1], report.results[4]];
   for (let i = 0; i < pageSize + 2; i++) {

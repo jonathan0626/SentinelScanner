@@ -34,6 +34,8 @@ Why would a file named `board-export.jpg` need review? Its first bytes identify 
 
 **Try the sample** in the [live dashboard](https://jonathan0626.github.io/SentinelScanner/) or download `Sentinel-Preview.html` for offline use. Both use a fixed report with synthetic data. Filter the results, open a finding and compare its evidence with the rule library.
 
+In the live dashboard and new local builds, search also covers finding details and reasons for skipped files. Press Enter on a page control to focus the first file on the next page.
+
 Build the public preview with `python -m tools.preview --site`. Only `dist/site/index.html` goes to GitHub Pages.
 
 **Scan your own files** with Python 3.11 or newer. From the repository root, run

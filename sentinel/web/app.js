@@ -174,11 +174,15 @@ const actions = {
   privacy: () => openDialog("Local processing", view.privacy),
   help: () => openDialog("How to read results", view.help()),
   close: () => $("dialog").close(),
-  reset: () => display(state.report),
+  reset: () => {
+    display(state.report);
+    $("query").focus();
+  },
   "reset-rules": () => {
     $("rule-query").value = "";
     $("method").value = "all";
     drawRules();
+    $("rule-query").focus();
   },
   theme: () => {
     const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -243,7 +247,8 @@ document.addEventListener("click", event => {
   if (data.page) {
     state.filters.page += Number(data.page);
     drawResults();
-    document.querySelector(".listing").scrollIntoView({block: "nearest"});
+    if (event.detail === 0) $("results").querySelector("[data-file]")?.focus();
+    else document.querySelector(".listing").scrollIntoView({block: "start"});
   }
   if (data.status) {
     filter(data.status === state.filters.status ? "all" : data.status);
